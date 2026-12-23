@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP Laser éclaté, version web</title>
+<meta name="claude:search" content="TP de physique sur un laser He-Ne à cavité ouverte, à faire dans un navigateur, sans casque VR. On aligne le miroir de sortie, on mesure la puissance selon la longueur de la cavité, on ajuste un modèle pour trouver le rayon du miroir, puis on observe les modes transverses TEM et le spectre des modes longitudinaux. Page sombre avec un banc optique interactif, une courbe et cinq fiches de théorie.">
+<style>
+:root{color-scheme:dark;--bg:#131211;--pan:#1f1d1b;--lig:#3a3633;--ink:#f4efe9;--dim:#bdb3a9;--rouge:#ff4a38;--vert:#35e070;--cyan:#6fd3f5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+main,header{max-width:1240px;margin:0 auto;padding:0 16px}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;padding-top:14px}
+h1{font-size:32px;line-height:1.05;margin:0}h2{font-size:18px;margin:0 0 8px}h3{font-size:24px;line-height:1.15;margin:0 0 12px}
+header a{color:var(--cyan);margin-left:auto}
+ol{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:12px 0 0;padding:0;font-size:15px}
+ol li{padding:6px 10px;border-top:3px solid var(--lig);color:var(--dim)}ol li.ici{border-color:var(--rouge);color:var(--ink);font-weight:600}
+#aide{margin:4px 0 10px;padding:0 10px;font-size:17px;min-height:26px}
+section{background:var(--pan);border-radius:10px;padding:14px}
+.scroll{overflow-x:auto}#banc{display:block;width:100%;min-width:760px;touch-action:pan-x;user-select:none;-webkit-user-select:none}
+#banc text{fill:var(--dim);font-size:15px;text-anchor:middle}
+#gm,#gc{cursor:grab;touch-action:none}#gm:active,#gc:active{cursor:grabbing}
+.g3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);gap:12px;margin:12px 0}
+.g2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;margin:12px 0}
+canvas{display:block;width:100%}.carre{aspect-ratio:1;border-radius:6px;max-width:340px;margin:0 auto}
+.leg{margin:8px 0 0;font-size:15px;color:var(--dim);text-align:center}
+.lig{display:grid;grid-template-columns:92px 44px minmax(0,1fr) 44px 82px;gap:8px;align-items:center;margin-bottom:6px}
+.lig output{text-align:right;font-variant-numeric:tabular-nums}
+button{font:600 15px/1.2 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;min-height:44px;padding:8px 14px;border:1px solid #57504a;border-radius:8px;background:#2d2a27;color:var(--ink);cursor:pointer;touch-action:manipulation;user-select:none}
+button:hover{background:#3a3632}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+button[aria-pressed=true]{background:#174f2b;border-color:var(--vert)}#bmod[aria-pressed=true],#bfin[aria-pressed=true]{background:#184a5c;border-color:var(--cyan)}
+#brel{background:#c22a1b;border-color:#c22a1b}#brel:hover{background:#d8321f}
+.lig button{padding:0;font-size:22px}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--rouge)}
+.bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#mes{min-height:34px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;margin-top:10px;font-variant-numeric:tabular-nums}#mes b:empty{display:none}#mes b{font-size:30px;line-height:1.1}
+#courbe{height:320px}#spectre{height:390px}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:3px 10px;border-bottom:1px solid var(--lig);text-align:right;white-space:nowrap}th{color:var(--dim);font-weight:600}
+details{margin-top:10px}summary{cursor:pointer;min-height:32px}
+#theo{margin:12px 0 32px;scroll-margin-top:12px}[role=tablist]{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+[role=tab][aria-selected=true]{background:var(--ink);color:#1a1817;border-color:var(--ink)}
+.fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;align-items:center}.fiche p{margin:0 0 12px;max-width:62ch}
+sub,sup{line-height:0;font-size:.72em}
+@media(max-width:900px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g3 .reg{grid-column:1/-1;order:3}.g2,.fiche{grid-template-columns:minmax(0,1fr)}ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.lig{grid-template-columns:44px minmax(0,1fr) 44px 78px}.lig label{grid-column:1/-1;margin-bottom:-8px}.leg{font-size:14px}section{padding:10px}}
+</style>
+</head>
+<body>
+<header><h1>TP Laser éclaté</h1><a href="#theo">Fiches de théorie</a></header>
+<main>
+<ol id="etapes"><li>1. Aligner le miroir de sortie</li><li>2. Mesurer la puissance</li><li>3. Trouver le rayon R du miroir</li><li>4. Observer les modes</li></ol>
+<p id="aide" role="status"></p>
+<section class="scroll">
+<svg id="banc" viewBox="0 14 1200 246" role="img" aria-label="Banc optique : laser d'alignement, carte percée, miroir plan, tube, miroir de sortie mobile, capteur et écran">
+  <defs><linearGradient id="met" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d857d"/><stop offset="1" stop-color="#4d4843"/></linearGradient>
+  <filter id="halo" x="-5%" y="-400%" width="110%" height="900%" filterUnits="objectBoundingBox"><feGaussianBlur stdDeviation="3"/></filter></defs>
+  <rect x="10" y="196" width="1180" height="16" rx="3" fill="url(#met)"/>
+  <g fill="#6d665f"><rect x="66" y="110" width="8" height="88"/><rect x="186" y="150" width="6" height="48"/><rect x="321" y="137" width="6" height="61"/><rect x="368" y="115" width="6" height="83"/><rect x="546" y="115" width="6" height="83"/><rect x="942" y="112" width="6" height="86"/><rect x="1133" y="160" width="6" height="38"/></g>
+  <rect x="20" y="82" width="104" height="36" rx="6" fill="#23623c"/>
+  <rect x="186" y="42" width="6" height="52" fill="#e9e6da"/><rect x="186" y="106" width="6" height="52" fill="#e9e6da"/>
+  <rect x="318" y="62" width="12" height="76" rx="2" fill="#a8c8ff"/>
+  <rect x="341" y="76" width="220" height="48" rx="8" fill="#cfe4ff22" stroke="#9fb4cc" stroke-width="2"/><rect x="352" y="95" width="198" height="10" rx="5" fill="#ff8a5a" opacity=".5"/>
+  <rect x="1130" y="40" width="10" height="120" fill="#4a4541"/>
+  <g id="fx" stroke-linecap="round"><line id="v1"/><line id="v2"/><line id="v3"/><line id="r1h" filter="url(#halo)"/><line id="r2h" filter="url(#halo)"/><line id="r1"/><line id="r2"/></g>
+  <g id="regle"></g>
+  <g id="gm"><rect x="-46" y="26" width="92" height="196" fill="transparent"/><rect x="-4" y="140" width="8" height="58" fill="#6d665f"/><rect x="-26" y="180" width="52" height="22" rx="4" fill="#ff8a5c"/><path d="M0 204l-7 12h14z" fill="#ff4a38"/>
+    <path id="mir" d="M0 60Q10 100 0 140L12 140L12 60Z" fill="#ffb38f"/><text y="44">Miroir de sortie</text></g>
+  <g id="gc"><rect x="915" y="60" width="62" height="100" fill="transparent"/><rect x="930" y="78" width="32" height="44" rx="4" fill="#f2c230"/><rect x="926" y="90" width="5" height="20" fill="#16121f"/></g>
+  <text x="72" y="70">Laser d'alignement</text><text x="189" y="32">Carte percée</text><text x="300" y="52">Miroir plan, fixe</text><text x="451" y="66">Tube He-Ne</text><text x="945" y="32">Capteur</text><text x="1135" y="32">Écran</text>
+</svg></section>
+<div class="g3">
+<section><h2>Carte percée, vue agrandie</h2><canvas id="carte" class="carre" width="480" height="480"></canvas><p class="leg" id="lcarte"></p></section>
+<section class="reg"><h2>Réglages</h2>
+  <div class="lig"><label for="sL">Longueur L</label><button data-k="L" data-s="-1" aria-label="Diminuer L de 1 mm">−</button><input type="range" id="sL" min="25" max="48" step="0.1"><button data-k="L" data-s="1" aria-label="Augmenter L de 1 mm">+</button><output id="oL"></output></div>
+  <div class="lig"><label for="sH">Vis H ↔</label><button data-k="H" data-s="-1" aria-label="Vis H, reflet vers la gauche">−</button><input type="range" id="sH" min="-4" max="4" step="0.01"><button data-k="H" data-s="1" aria-label="Vis H, reflet vers la droite">+</button><output id="oH"></output></div>
+  <div class="lig"><label for="sV">Vis V ↕</label><button data-k="V" data-s="-1" aria-label="Vis V, reflet vers le bas">−</button><input type="range" id="sV" min="-4" max="4" step="0.01"><button data-k="V" data-s="1" aria-label="Vis V, reflet vers le haut">+</button><output id="oV"></output></div>
+  <div class="bts"><button id="bfin" aria-pressed="false">Pas fin</button><button id="bvert" aria-pressed="true">Laser d'alignement</button><button id="bcap" aria-pressed="false">Placer le capteur</button></div>
+  <div id="mes"><b id="oP"></b><span id="oM"></span></div>
+  <div class="bts"><button id="brel">Relever la mesure</button><button id="bzero">Remettre le montage à zéro</button></div>
+</section>
+<section><h2>Écran, vue agrandie</h2><canvas id="ecran" class="carre" width="240" height="240"></canvas><p class="leg" id="lecran"></p></section>
+</div>
+<div class="g2">
+<section><h2>Puissance selon la longueur de la cavité</h2><canvas id="courbe"></canvas>
+  <div class="lig" style="margin-top:10px"><label for="sR">Rayon R</label><button data-k="R" data-s="-1" aria-label="Diminuer R de 1 mm">−</button><input type="range" id="sR" min="35" max="60" step="0.1"><button data-k="R" data-s="1" aria-label="Augmenter R de 1 mm">+</button><output id="oR"></output></div>
+  <div class="bts"><button id="bmod" aria-pressed="false">Afficher le modèle</button><button id="beff">Effacer les mesures</button></div>
+  <details><summary>Tableau des mesures</summary><div class="scroll"><table><thead><tr><th>L (cm)</th><th>P (mW)</th></tr></thead><tbody id="tab"></tbody></table></div></details>
+</section>
+<section><h2>Spectre du laser</h2><canvas id="spectre"></canvas><p class="leg" id="lspec"></p></section>
+</div>
+<section id="theo"><div role="tablist" aria-label="Fiches de théorie" id="onglets"></div><div class="fiche"><div><h3 id="tt"></h3><div id="tx"></div></div><canvas id="tf" width="1440" height="420"></canvas></div></section>
+</main>
+<script>
+{
+// Miroir arrière PLAN et fixe (x = 0 de la cavité) ; miroir de sortie CONCAVE, rayon R, mobile, à la distance L.
+// Cavité stable si 0 < 1 - L/R < 1, donc L < R.
+//   zR = √(L (R - L))        w0² = λ zR / π  (col sur le miroir plan)       w(z)² = w0² (1 + z²/zR²)
+//   pertes = miroirs + diffraction au bout du capillaire exp(-2a²/w²) + désalignement k θ²
+//   P = cste × section du mode dans le tube × (gain / pertes - 1)            nulle si gain < pertes
+// MODELE SIMPLIFIE, choisi pour être reproductible : l'ordre du mode ne dépend que de l'angle de déréglage.
+// Pour adapter le TP à votre matériel, modifier seulement ce bloc :
+var TP = {
+  R: 0.45,             // rayon du miroir concave (m)
+  lambda: 633e-9,      // longueur d'onde (m)
+  tube: 0.20,          // longueur du tube (m)
+  bout: 0.21,          // distance miroir plan -> sortie du tube (m)
+  a: 0.6e-3,           // rayon du capillaire (m)
+  gain: 0.028,         // gain par aller-retour
+  pertes: 0.012,       // transmission du miroir de sortie + pertes fixes
+  doppler: 1500,       // largeur Doppler à mi-hauteur (MHz)
+  k: 0.025,            // perte par mrad² de déréglage
+  Pmax: 1.0,           // puissance (mW) à L = L0, réglage parfait
+  L0: 0.25,            // longueur de départ (m) : position de départ du miroir
+  H0: 2.6, V0: -1.9,   // déréglage de départ (mrad)
+  tour: 2,             // mrad par tour de vis
+  appui: 0.04,         // mrad par appui bref sur un bouton + ou -
+  ordre: 0.28,         // mrad de déréglage entre deux ordres de mode
+  bruit: 0.01          // bruit relatif du capteur
+};
+// Le rail n'est pas parfait : le miroir se dérègle un peu quand on le déplace (mrad)
+function derive(L) { var u = L - TP.L0; return { h: 0.5 * Math.sin(14 * u), v: 0.35 * (1 - Math.cos(18 * u)) }; }
+function cavite(L, R) {
+  R = R || TP.R;
+  if (L <= 0 || L >= R) return null;                                       // instable
+  var zR = Math.sqrt(L * (R - L)), w02 = TP.lambda * zR / Math.PI;
+  return { zR: zR, w02: w02, w2: function (z) { return w02 * (1 + z * z / (zR * zR)); } };
+}
+function pertes(c, th) { return TP.pertes + Math.exp(-2 * TP.a * TP.a / c.w2(TP.bout)) + TP.k * th * th; }
+function puissanceBrute(L, th, R) {
+  var c = cavite(L, R); if (!c) return 0;
+  return Math.max(0, TP.gain / pertes(c, th) - 1) * c.w02 * (1 + TP.tube * TP.tube / (3 * c.zR * c.zR));
+}
+function puissance(L, th, R) { return TP.Pmax * puissanceBrute(L, th, R) / puissanceBrute(TP.L0, 0); }
+// Modes longitudinaux, espacés de c / 2L : oscillent ceux dont le gain (courbe Doppler) dépasse les pertes.
+// Fréquences en MHz par rapport au centre ; peigne immobile, fréquences des modes transverses négligées.
+function raies(L, th) {
+  var c = cavite(L), l = [], dnu = 299.792458 / (2 * L), k, f, g; if (!c) return { ecart: dnu, l: l };
+  var p = pertes(c, th);
+  for (k = -12; k <= 12; k++) {
+    f = (k + 0.15) * dnu; g = TP.gain * Math.exp(-4 * Math.LN2 * f * f / (TP.doppler * TP.doppler)) / p - 1;
+    if (g > 0) l.push({ f: f, a: g / (TP.gain / TP.pertes - 1) });
+  }
+  return { ecart: dnu, l: l };
+}
+// Un déréglage croissant fait passer progressivement de l'ordre n à n + 1 : { n, s } = (1 - s) n + s (n + 1)
+function ordreMode(t) {
+  var u = Math.abs(t) / TP.ordre, n = Math.floor(u), f = Math.max(0, Math.min(1, (u - n - 0.3) / 0.4));
+  return { n: n, s: f * f * (3 - 2 * f) };
+}
+// Profil d'intensité de Hermite-Gauss d'ordre n (normalisé), x en unités de w
+function hermiteGauss(n, x) {
+  var X = Math.SQRT2 * x, a = 1, b = 2 * X, t, i, f = 1;
+  for (i = 1; i < n; i++) { t = 2 * X * b - 2 * i * a; a = b; b = t; }
+  for (i = 1; i <= n; i++) f *= 2 * i;
+  return Math.pow(n === 0 ? 1 : b, 2) * Math.exp(-2 * x * x) / f;
+}
+function fr(x, n) { return x.toFixed(n).replace('.', ','); }
+
+
+// ============ THEORIE : textes et figures des fiches ============
+// Dans les textes : _{...} met en indice, ^{...} en exposant. fig(c, x, y, l, h, e) dessine la figure ; e = état du TP.
+var THEORIE = [
+  { titre: 'La cavité laser',
+    texte: ['Le tube amplifie la lumière, les deux miroirs la renvoient dans le tube. Le laser démarre si, sur un aller-retour, le gain dépasse les pertes.',
+      'Avec un miroir plan et un miroir concave de rayon R, le faisceau reste confiné si 0 < 1 − L/R < 1, donc si L < R.',
+      'Rayon du faisceau sur le miroir plan : w_{0}^{2} = (λ/π) √(L(R − L))'],
+    fig: function (c, x, y, l, h) {
+      var x1 = x + 260, x2 = x + l - 260, ym = y + h / 2 - 15, i, u, W = function (u) { return 34 * Math.sqrt(1 + 5 * u * u); };
+      c.fillStyle = 'rgba(255,70,50,.45)'; c.beginPath();
+      for (i = 0; i <= 40; i++) { u = i / 40; c.lineTo(x1 + u * (x2 - x1), ym - W(u)); }
+      for (i = 40; i >= 0; i--) { u = i / 40; c.lineTo(x1 + u * (x2 - x1), ym + W(u)); }
+      c.fill();
+      c.strokeStyle = '#cfe4ff'; c.lineWidth = 4; c.strokeRect(x1 + 40, ym - 72, (x2 - x1) * 0.55, 144);
+      c.lineWidth = 12; c.strokeStyle = '#a8c8ff'; c.beginPath(); c.moveTo(x1 - 6, ym - 115); c.lineTo(x1 - 6, ym + 115); c.stroke();
+      c.strokeStyle = '#ff8a5c'; c.beginPath(); c.arc(x2 - 494, ym, 500, -0.23, 0.23); c.stroke();
+      c.fillStyle = '#c4d2e2'; c.textAlign = 'center';
+      c.fillText('plan', x1 - 80, ym); c.fillText('concave, R', x2 + 125, ym); c.fillText('tube', x1 + 40 + (x2 - x1) * 0.275, ym - 100);
+      c.strokeStyle = '#c4d2e2'; c.lineWidth = 3; c.beginPath(); c.moveTo(x1, ym + 135); c.lineTo(x2, ym + 135); c.moveTo(x1, ym + 123); c.lineTo(x1, ym + 147); c.moveTo(x2, ym + 123); c.lineTo(x2, ym + 147); c.stroke();
+      c.fillText('L', (x1 + x2) / 2, ym + 165);
+    } },
+  { titre: 'Modes transverses TEM_{mn}',
+    texte: ['Un mode transverse est une forme de tache qui se reproduit identique à elle-même après chaque aller-retour.',
+      'm = nombre de lignes noires verticales, n = nombre de lignes noires horizontales. TEM_{00} est la tache simple, sans ligne noire.',
+      'I(x, y) ∝ [H_{m}(√2 x/w) H_{n}(√2 y/w)]^{2} exp(−2(x^{2} + y^{2})/w^{2}),   H : polynômes de Hermite'],
+    fig: function (c, x, y, l, h) {
+      var im = this.im || (this.im = [[0, 0], [1, 0], [0, 1], [1, 1], [2, 0], [2, 1]].map(function (o) { return { o: o, cv: imageMode(o[0], o[1], 160) }; }));
+      var p = l / 6, t = Math.min(p - 20, h - 70);
+      im.forEach(function (m, i) { c.drawImage(m.cv, x + i * p + (p - t) / 2, y, t, t); ecrire(c, 'TEM_{' + m.o.join('') + '}', x + i * p + p / 2 - 58, y + t + 34, 999, 50); });
+    } },
+  { titre: 'Pourquoi dérégler le miroir ?',
+    texte: ['Plus l\'ordre est élevé, plus la tache est large : selon x, TEM_{m0} est √(2m+1) fois plus large que TEM_{00}.',
+      'Le bord du capillaire arrête davantage les taches larges. Miroir bien réglé, TEM_{00} a le moins de pertes et domine.',
+      'Un léger déréglage décale le faisceau dans le tube : TEM_{00} n\'est plus favorisé et d\'autres modes apparaissent, avec moins de puissance.',
+      'Ici, le lien entre l\'angle et l\'ordre du mode est simplifié.'],
+    fig: function (c, x, y, l, h) {
+      var ym = y + h - 45, H = h - 75;
+      [0, 1, 2].forEach(function (n) {
+        var x0 = x + l * (n + 0.5) / 3, k, u, mx = 0, v = [];
+        for (k = -60; k <= 60; k++) { u = hermiteGauss(n, k / 20); v.push(u); mx = Math.max(mx, u); }
+        c.fillStyle = 'rgba(160,190,220,.25)'; c.fillRect(x0 - 190, y, 60, H + 30); c.fillRect(x0 + 130, y, 60, H + 30);
+        c.strokeStyle = '#ff5a4a'; c.lineWidth = 5; c.beginPath(); v.forEach(function (u, i) { c.lineTo(x0 + (i - 60) * 3, ym - 5 - u / mx * H); }); c.stroke();
+        c.fillStyle = '#ffffff'; ecrire(c, 'TEM_{' + n + '0}', x0 - 58, ym + 24, 999, 50);
+      });
+    } },
+  { titre: 'Raies laser : modes longitudinaux',
+    texte: ['L\'onde doit se retrouver en phase après un aller-retour : la cavité contient un nombre entier q de demi-longueurs d\'onde.',
+      'L = q λ/2,  donc  ν_{q} = q c/(2L)',
+      'Deux raies voisines sont séparées de  Δν = c/(2L).  Pour L = 25 cm : q ≈ 790 000 et Δν = 600 MHz. Si L augmente, les raies se resserrent.'],
+    fig: function (c, x, y, l, h) {
+      [4, 5].forEach(function (q, k) {
+        var x1 = x + 60, x2 = x + l - 230, ym = y + h * (0.24 + 0.48 * k), i, s;
+        c.strokeStyle = k ? '#ffb04a' : '#ff5a4a'; c.lineWidth = 4;
+        for (s = -1; s <= 1; s += 2) { c.beginPath(); for (i = 0; i <= 200; i++) c.lineTo(x1 + i / 200 * (x2 - x1), ym + s * h * 0.17 * Math.sin(q * Math.PI * i / 200)); c.stroke(); }
+        c.fillStyle = '#a8c8ff'; c.fillRect(x1 - 12, ym - h * 0.2, 12, h * 0.4); c.fillRect(x2, ym - h * 0.2, 12, h * 0.4);
+        c.fillStyle = '#c4d2e2'; c.textAlign = 'left'; c.fillText(k ? 'q + 1' : 'q', x2 + 40, ym);
+      });
+      c.textAlign = 'center'; c.fillText('Schéma : très peu de demi-ondes dessinées', x + l / 2, y + h - 14);
+    } },
+  { titre: 'Quelles raies voit-on ?', vivant: true,
+    texte: ['Les atomes de néon bougent : par effet Doppler, le gain s\'étale sur environ 1 500 MHz. Seules oscillent les raies dont le gain dépasse les pertes.',
+      'Si L augmente, davantage de raies tiennent sous la courbe. Si les pertes augmentent, il en reste moins.',
+      'Deux modes TEM différents ont des fréquences un peu décalées ; le TP néglige cet écart.'],
+    fig: function (c, x, y, l, h, e) {
+      var y0 = y + h - 50, H = h - 95, cav = cavite(e.L), p = cav ? pertes(cav, e.th) : Infinity, dnu = 299.792458 / (2 * e.L), k, f, g, i, n = 0;
+      var X = function (f) { return x + l / 2 + f / 1600 * l / 2; }, G = function (f) { return TP.gain * Math.exp(-4 * Math.LN2 * f * f / (TP.doppler * TP.doppler)); }, Y = function (g) { return y0 - Math.min(1.08, g / TP.gain) * H; };
+      for (k = -12; k <= 12; k++) {
+        f = (k + 0.15) * dnu; if (Math.abs(f) > 1550) continue;
+        g = G(f); if (g > p) n++;
+        c.fillStyle = g > p ? '#ff4a3a' : '#5a6b7e'; c.fillRect(X(f) - 5, Y(g), 10, y0 - Y(g));
+      }
+      c.strokeStyle = '#7dffa0'; c.lineWidth = 4; c.beginPath(); for (i = -1600; i <= 1600; i += 20) c.lineTo(X(i), Y(G(i))); c.stroke();
+      c.strokeStyle = '#ffe14a'; c.setLineDash([16, 12]); c.beginPath(); c.moveTo(x, Y(p)); c.lineTo(x + l, Y(p)); c.stroke(); c.setLineDash([]);
+      c.textAlign = 'left'; c.fillStyle = '#7dffa0'; c.fillText('gain', X(330), Y(TP.gain * 0.98)); c.fillStyle = '#ffe14a'; c.fillText(p > TP.gain ? 'pertes > gain' : 'pertes', x + 5, Y(p) - 26);
+      c.textAlign = 'center'; c.fillStyle = '#c4d2e2';
+      c.fillText('En direct : L = ' + fr(e.L * 100, 1) + ' cm, Δν = ' + dnu.toFixed(0) + ' MHz, ' + n + (n > 1 ? ' raies' : ' raie'), x + l / 2, y0 + 30);
+    } }
+];
+function imageMode(m, n, N) {
+  var cv = document.createElement('canvas'); cv.width = cv.height = N;
+  var c = cv.getContext('2d'), im = c.createImageData(N, N), i, j, k = 0, a = [], b = [], ma = 0, mb = 0, v;
+  for (i = 0; i < N; i++) { v = (i + 0.5) / N * 5.6 - 2.8; a.push(hermiteGauss(m, v)); b.push(hermiteGauss(n, v)); ma = Math.max(ma, a[i]); mb = Math.max(mb, b[i]); }
+  for (j = 0; j < N; j++) for (i = 0; i < N; i++, k += 4) { v = Math.pow(a[i] * b[j] / (ma * mb), 0.7); im.data[k] = 26 + 229 * v; im.data[k + 1] = 26 + 60 * v; im.data[k + 2] = 30 + 45 * v; im.data[k + 3] = 255; }
+  c.putImageData(im, 0, 0); return cv;
+}
+// Ecrit un texte avec indices et exposants, avec retour à la ligne ; renvoie l'ordonnée de la ligne suivante
+function ecrire(c, texte, x, y, larg, pas) {
+  var base = c.font, petit = base.replace(/(\d+)px/, function (t, n) { return Math.round(n * 0.68) + 'px'; }), px = +/(\d+)px/.exec(base)[1], X = x;
+  c.textAlign = 'left';
+  texte.split(' ').forEach(function (mot) {
+    var seg = (mot.match(/[_^]\{[^}]*\}|[^_^]+/g) || []).map(function (s) {
+      var p = s[0] === '_' && s[1] === '{' ? 1 : s[0] === '^' && s[1] === '{' ? -1 : 0, t = p ? s.slice(2, -1) : s;
+      c.font = p ? petit : base; return { t: t, p: p, l: c.measureText(t).width };
+    }), l = seg.reduce(function (a, s) { return a + s.l; }, 0);
+    if (X > x && X + l > x + larg) { X = x; y += pas; }
+    seg.forEach(function (s, i) {
+      if (i && s.p === -1 && seg[i - 1].p === 1) X -= seg[i - 1].l;      // indice et exposant superposés
+      c.font = s.p ? petit : base; c.fillText(s.t, X, y + s.p * px * 0.3); X += s.p === -1 && i && seg[i - 1].p === 1 ? Math.max(s.l, seg[i - 1].l) : s.l;
+    });
+    c.font = base; X += c.measureText(' ').width;
+  });
+  return y + pas;
+}
+
+// ============ LE TP, version web ============
+const $ = i => document.getElementById(i), F = '"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+const DCARTE = 0.42, DECRAN = 1.20;                    // m, du miroir plan à la carte et à l'écran (comme en VR)
+const NEUF = { L: 25, H: 0, V: 0, vert: true, capte: false };
+// L et R en cm ; H et V : vis, en mrad ; points : [L en mm, P en mW]
+let S = Object.assign({ R: 52, modele: false, fin: false, page: 0, points: [] }, NEUF), mes = 0, max = 0, msg = '', tmsg = 0, prevu = false;
+const etat = () => { const L = S.L / 100, d = derive(L), h = TP.H0 + S.H + d.h, v = TP.V0 + S.V + d.v, th = Math.hypot(h, v); return { L, h, v, th, P: puissance(L, th) }; };
+const reflet = e => { const D = 2e-3 * (DCARTE + e.L); return { h: e.h * D, v: e.v * D }; };
+const BORNES = { L: [25, 48, 1], H: [-4, 4, 2], V: [-4, 4, 2], R: [35, 60, 1] };
+function mettre(k, x) {
+  const [a, b, n] = BORNES[k]; x = Math.max(a, Math.min(b, +(+x).toFixed(n)));
+  if (k === 'L' && x !== S.L) max = 0;
+  if (k === 'R') S.modele = true;
+  S[k] = x; changer();
+}
+function changer() { if (!prevu) { prevu = true; requestAnimationFrame(() => { prevu = false; dessiner(); garder(); }); } }
+function garder() { try { sessionStorage.setItem('tp-laser', JSON.stringify(S)); } catch (x) {} }
+
+// ---- banc : 1100 unités par mètre dans la cavité, le reste n'est pas à l'échelle ----
+const X0 = 330, K = 1100, Y = 100, XC = 192, XCAP = 926, XE = 1130;
+function trait(id, x1, y1, x2, y2, col, larg, op) { const l = $(id), a = { x1, y1, x2, y2, stroke: col, 'stroke-width': larg, opacity: op }; for (const k in a) l.setAttribute(k, a[k]); }
+function banc(e) {
+  const xm = X0 + e.L * K, r = reflet(e), fin = S.capte ? XCAP : XE, i = Math.sqrt(Math.min(1, e.P)), sur = Math.max(Math.abs(r.h), Math.abs(r.v)) < 0.006, on = e.P > 0;
+  trait('v1', 124, Y, xm, Y, '#35e070', 3, S.vert ? .8 : 0); trait('v2', xm, Y, XC, Y - r.v * 9000, '#35e070', 2, S.vert && sur ? .5 : 0); trait('v3', xm, Y, fin, Y, '#35e070', 2, S.vert ? .25 : 0);
+  trait('r1h', X0, Y, xm, Y + .1, '#ff3a28', 12, on ? .3 + .5 * i : 0); trait('r2h', xm, Y, fin, Y + .1, '#ff3a28', 9, on ? .1 + .5 * i : 0);
+  trait('r1', X0, Y, xm, Y, '#ff6a58', 5, on ? .5 + .5 * i : 0); trait('r2', xm, Y, fin, Y, '#ff4a38', 4, on ? .25 + .7 * i : 0);
+  $('gm').setAttribute('transform', `translate(${xm} 0)`); $('mir').setAttribute('transform', `rotate(${(e.v * 1.8).toFixed(2)} 0 100)`);
+  $('gc').setAttribute('transform', `translate(0 ${S.capte ? 0 : 52})`);
+}
+// ---- carte percée, champ de ± 6 mm ----
+function carte(e) {
+  const c = $('carte').getContext('2d'), N = 480, u = N / 12, m = N / 2, r = reflet(e), h = r.h * 1e3, v = r.v * 1e3, dehors = Math.max(Math.abs(h), Math.abs(v)) > 6;
+  c.fillStyle = '#e9e6da'; c.fillRect(0, 0, N, N); c.strokeStyle = '#a9a696'; c.lineWidth = 1.5;
+  for (let i = 2; i < 6; i++) { c.beginPath(); c.arc(m, m, i * u, 0, 7); c.stroke(); }
+  c.beginPath(); c.moveTo(0, m); c.lineTo(N, m); c.moveTo(m, 0); c.lineTo(m, N); c.stroke();
+  c.fillStyle = '#15181c'; c.beginPath(); c.arc(m, m, u, 0, 7); c.fill();
+  if (S.vert) { const x = m + h * u, y = m - v * u, g = c.createRadialGradient(x, y, 0, x, y, .9 * u); g.addColorStop(0, '#d8ffe0'); g.addColorStop(.35, 'rgba(10,200,70,.95)'); g.addColorStop(1, 'rgba(10,200,70,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, .9 * u, 0, 7); c.fill(); }
+  $('lcarte').textContent = !S.vert ? "Laser d'alignement éteint" : dehors ? 'Reflet hors de la carte' + (Math.abs(h) > 6 ? h > 0 ? ' à droite' : ' à gauche' : '') + (Math.abs(v) > 6 ? v > 0 ? ' en haut' : ' en bas' : '') : 'Reflet à ' + fr(Math.hypot(h, v), 1) + ' mm du centre';
+}
+// ---- écran, champ de ± 5 mm ----
+function ecran(e) {
+  const N = 240, c = $('ecran').getContext('2d'), im = c.createImageData(N, N), D = im.data, C = .01, ix = [], iy = [], rouge = e.P > 0 && !S.capte, vert = S.vert && !S.capte, oh = ordreMode(e.h), ov = ordreMode(e.v);
+  let mx = 0, my = 0, k = 0;
+  if (rouge) {
+    const w = Math.sqrt(cavite(e.L).w2(DECRAN)), R = TP.R * 1e-3, f = (o, x) => (1 - o.s) * hermiteGauss(o.n, x) + o.s * hermiteGauss(o.n + 1, x);
+    for (let i = 0; i < N; i++) { const p = (i + .5) / N * C - C / 2; ix[i] = f(oh, (p - R * e.h) / w); iy[i] = f(ov, (-p - R * e.v) / w); mx = Math.max(mx, ix[i]); my = Math.max(my, iy[i]); }
+  }
+  const lum = .45 + .75 * Math.min(1, e.P);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++, k += 4) {
+    const v = rouge ? lum * Math.pow(ix[i] * iy[j] / (mx * my), .7) : 0, a = (i + .5 - N / 2) / N * C / 1.3e-3, b = (j + .5 - N / 2) / N * C / 1.3e-3, g = vert ? .45 * Math.exp(-2 * (a * a + b * b)) : 0, bl = Math.max(0, v - .8) * 1.5;
+    D[k] = 26 + 229 * v + 40 * g; D[k + 1] = 24 + 20 * v + 200 * bl + 229 * g; D[k + 2] = 24 + 15 * v + 180 * bl + 60 * g; D[k + 3] = 255;
+  }
+  c.putImageData(im, 0, 0);
+  const net = o => o.s < .15 ? o.n : o.s > .85 ? o.n + 1 : -1, m = net(oh), n = net(ov), l = $('lecran');
+  l.textContent = S.capte ? 'Le capteur arrête le faisceau' : !rouge ? 'Aucun faisceau laser' : m < 0 || n < 0 ? 'Mélange de modes' : 'Mode TEM';
+  if (rouge && m >= 0 && n >= 0) { const s = document.createElement('sub'); s.textContent = '' + m + n; l.append(s); }
+}
+// ---- graphiques ----
+function toile(id) {
+  const v = $(id), r = window.devicePixelRatio || 1, W = v.clientWidth, H = v.clientHeight, c = v.getContext('2d');
+  if (v.width !== Math.round(W * r) || v.height !== Math.round(H * r)) { v.width = Math.round(W * r); v.height = Math.round(H * r); }
+  c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, W, H); c.font = '14px ' + F; c.textBaseline = 'middle'; c.lineWidth = 1; c.strokeStyle = '#3a3633'; c.fillStyle = '#bdb3a9'; return { c, W, H };
+}
+function courbe() {
+  const { c, W, H } = toile('courbe'), g = 44, d = 12, h = 30, b = 48, P = S.points, X = L => g + (L - 24) / 25 * (W - g - d), Yp = p => H - b - p / 1.2 * (H - h - b);
+  c.textAlign = 'center'; for (let i = 25; i <= 45; i += 5) { c.beginPath(); c.moveTo(X(i), h); c.lineTo(X(i), H - b); c.stroke(); c.fillText(i, X(i), H - b + 15); }
+  c.textAlign = 'right'; for (let i = 0; i <= 6; i++) { c.beginPath(); c.moveTo(g, Yp(i * .2)); c.lineTo(W - d, Yp(i * .2)); c.stroke(); c.fillText(fr(i * .2, 1), g - 8, Yp(i * .2)); }
+  c.fillText('Longueur L (cm)', W - d, H - 10); c.textAlign = 'left'; c.fillText('Puissance P (mW)', 4, 11);
+  const ligne = (l, col) => { c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); l.forEach(q => c.lineTo(q[0], q[1])); c.stroke(); };
+  if (S.modele) {
+    const m = mm => puissance(mm / 1000, 0, S.R / 100); let n = 0, q = 0, e2 = 0;
+    P.forEach(p => { n += p[1] * m(p[0]); q += m(p[0]) ** 2; }); const A = n > 0 ? n / q : 1; P.forEach(p => { e2 += (p[1] - A * m(p[0])) ** 2; });
+    const l = []; for (let i = 240; i <= 490; i++) l.push([X(i / 10), Yp(A * m(i))]);
+    c.save(); c.beginPath(); c.rect(g, h, W - g - d, H - h - b + 2); c.clip(); ligne(l, '#6fd3f5'); c.restore();
+    c.fillStyle = '#6fd3f5'; c.font = '600 15px ' + F; c.fillText('Modèle : R = ' + fr(S.R, 1) + ' cm', g + 14, H - b - 46); c.fillText(P.length > 2 ? 'Écart aux points : ' + fr(Math.sqrt(e2 / P.length), 3) + ' mW' : 'Relevez au moins 3 points', g + 14, H - b - 22);
+  } else if (P.length) ligne(P.map(p => [X(p[0] / 10), Yp(p[1])]), '#ff4a38');
+  c.fillStyle = '#f4efe9'; P.forEach(p => { c.beginPath(); c.arc(X(p[0] / 10), Yp(p[1]), 5, 0, 7); c.fill(); });
+  if (!P.length && !S.modele) { c.textAlign = 'center'; c.fillStyle = '#bdb3a9'; c.font = '16px ' + F; c.fillText('Les mesures relevées apparaissent ici', (g + W - d) / 2, Yp(1.1)); }
+}
+function spectre(e) {
+  const { c, W, H } = toile('spectre'), s = raies(e.L, e.th), y0 = H - 48, X = f => W / 2 + f / 1000 * (W / 2 - 22), pas = W < 330 ? 1000 : 500;
+  c.textAlign = 'center'; for (let i = -1000; i <= 1000; i += 250) { c.beginPath(); c.moveTo(X(i), 10); c.lineTo(X(i), y0); c.stroke(); if (i % pas === 0) c.fillText(String(i).replace('-', '−'), X(i), y0 + 15); }
+  c.beginPath(); c.moveTo(X(-1000), y0); c.lineTo(X(1000), y0); c.stroke(); c.fillText('Écart au centre (MHz)', W / 2, H - 10);
+  c.fillStyle = '#ff4a38'; s.l.forEach(r => { const h = Math.max(3, r.a * (y0 - 16)); c.fillRect(X(r.f) - 3, y0 - h, 6, h); });
+  $('lspec').textContent = !s.l.length ? 'Aucun faisceau laser' : s.l.length < 2 ? 'Une seule raie' : s.l.length + ' raies, écart ' + s.ecart.toFixed(0) + ' MHz';
+}
+// ---- théorie ----
+const html = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>');
+function fiche(e) {
+  const c = $('tf').getContext('2d'); c.clearRect(0, 0, 1440, 420); c.font = '600 40px ' + F; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; THEORIE[S.page].fig(c, 40, 20, 1360, 390, e);
+}
+function ouvrir(i) {
+  S.page = i; const T = THEORIE[i]; $('tt').innerHTML = html(T.titre); $('tx').innerHTML = T.texte.map(t => '<p>' + html(t) + '</p>').join('');
+  [...$('onglets').children].forEach((b, k) => { b.setAttribute('aria-selected', k === i); b.tabIndex = k === i ? 0 : -1; }); fiche(etat()); garder();
+}
+// ---- mesure et consignes ----
+function mesurer() {
+  const e = etat(), b = Math.random() + Math.random() + Math.random() - 1.5;
+  mes = S.capte ? Math.max(0, e.P * (1 + 2 * TP.bruit * b)) : 0; max = Math.max(max, mes);
+  $('oP').textContent = S.capte ? fr(mes, 2) + ' mW' : ''; $('oM').textContent = S.capte ? 'Maximum à cette longueur : ' + fr(max, 2) + ' mW' : 'Capteur hors du faisceau';
+  if (msg && Date.now() > tmsg) { msg = ''; guider(e); }
+}
+function guider(e) {
+  const r = reflet(e), d = Math.hypot(r.h, r.v), n = S.points.length; let et = e.P <= 0 && !n ? 1 : n >= 5 && !S.capte ? 4 : S.modele ? 3 : 2, s;
+  if (S.modele && n >= 3 && (e.P <= 0 || et === 3)) { et = 3; s = 'Ajustez R pour que le modèle passe par vos points.'; }
+  else if (e.P <= 0) s = !S.vert ? "Pas de faisceau. Allumez le laser d'alignement pour régler le miroir." : d < .6e-3 ? 'Le reflet est dans le trou, mais rien ne sort. La cavité est-elle trop longue ?' : 'Tournez les vis H et V pour ramener le reflet vert dans le trou de la carte.';
+  else if (et === 4) s = S.vert ? "Coupez le laser d'alignement pour bien voir la tache sur l'écran." : "Déréglez très légèrement une vis, puis l'autre, avec le pas fin, et observez l'écran.";
+  else if (!S.capte) s = 'Le faisceau apparaît. Placez le capteur dans le faisceau.';
+  else s = 'Retouchez H et V pour le maximum, relevez la mesure, puis allongez la cavité.' + (n >= 5 ? ' Affichez ensuite le modèle.' : '');
+  if ($('aide').textContent !== (msg || s)) $('aide').textContent = msg || s;
+  [...$('etapes').children].forEach((l, i) => { l.className = i + 1 === et ? 'ici' : ''; if (i + 1 === et) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
+}
+function dessiner() {
+  const e = etat(), signe = x => (x > 0 ? '+' : x < 0 ? '−' : '') + fr(Math.abs(x) / TP.tour, 2) + ' tr';
+  for (const k of ['L', 'H', 'V', 'R']) $('s' + k).value = S[k];
+  $('oL').textContent = fr(S.L, 1) + ' cm'; $('oH').textContent = signe(S.H); $('oV').textContent = signe(S.V); $('oR').textContent = fr(S.R, 1) + ' cm';
+  for (const [i, k] of [['bfin', 'fin'], ['bvert', 'vert'], ['bcap', 'capte'], ['bmod', 'modele']]) $(i).setAttribute('aria-pressed', S[k]);
+  $('tab').innerHTML = S.points.map(p => `<tr><td>${fr(p[0] / 10, 1)}</td><td>${fr(p[1], 3)}</td></tr>`).join('');
+  banc(e); carte(e); ecran(e); courbe(); spectre(e); if (THEORIE[S.page].vivant) fiche(e); guider(e);
+}
+// ---- commandes ----
+for (const k of ['L', 'H', 'V', 'R']) $('s' + k).addEventListener('input', x => mettre(k, x.target.value));
+document.querySelectorAll('[data-k]').forEach(b => {     // appui bref : un pas ; maintenu : défilement accéléré
+  const k = b.dataset.k, s = +b.dataset.s, pas = () => k === 'L' || k === 'R' ? .1 : S.fin ? TP.appui / 4 : TP.appui; let t = 0, n = 0;
+  const stop = () => { clearTimeout(t); t = 0; }, un = () => { n++; mettre(k, S[k] + s * pas() * (n > 40 ? 4 : n > 15 ? 2 : 1)); t = setTimeout(un, n === 1 ? 350 : 45); };
+  b.addEventListener('pointerdown', x => { if (x.button) return; stop(); n = 0; un(); });
+  for (const v of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(v, stop);
+  window.addEventListener('blur', stop); b.addEventListener('contextmenu', x => x.preventDefault());
+  b.addEventListener('click', x => { if (x.detail === 0) mettre(k, S[k] + s * pas()); });      // clavier
+});
+const bascule = (i, k) => $(i).addEventListener('click', () => { S[k] = !S[k]; if (k === 'capte') max = 0; changer(); });
+bascule('bfin', 'fin'); bascule('bvert', 'vert'); bascule('bcap', 'capte'); bascule('bmod', 'modele');
+$('brel').addEventListener('click', () => {
+  if (!S.capte) { msg = "Relevé impossible : placez d'abord le capteur dans le faisceau."; tmsg = Date.now() + 4000; return guider(etat()); }
+  mesurer(); const mm = Math.round(S.L * 10); S.points = S.points.filter(p => p[0] !== mm).concat([[mm, mes]]).sort((a, b) => a[0] - b[0]); changer();
+});
+$('beff').addEventListener('click', () => { S.points = []; changer(); });
+$('bzero').addEventListener('click', () => { Object.assign(S, NEUF); max = 0; changer(); });
+const versX = x => new DOMPoint(x.clientX, x.clientY).matrixTransform($('banc').getScreenCTM().inverse());
+{ let d = null; const g = $('gm');                         // glisser le miroir
+  g.addEventListener('pointerdown', x => { d = versX(x).x - (X0 + S.L / 100 * K); g.setPointerCapture(x.pointerId); });
+  g.addEventListener('pointermove', x => { if (d !== null) mettre('L', (versX(x).x - d - X0) / K * 100); });
+  for (const v of ['pointerup', 'pointercancel']) g.addEventListener(v, () => { d = null; }); }
+{ let y = null; const g = $('gc'), poser = o => { if (o !== S.capte) { S.capte = o; max = 0; changer(); } };   // glisser ou cliquer le capteur
+  g.addEventListener('pointerdown', x => { y = { a: versX(x).y, o: S.capte, b: false }; g.setPointerCapture(x.pointerId); });
+  g.addEventListener('pointermove', x => { if (!y) return; const m = versX(x).y - y.a; if (Math.abs(m) > 6) y.b = true; if (y.b) poser(y.o ? m < 26 : m < -26); });
+  g.addEventListener('pointerup', () => { if (y && !y.b) poser(!S.capte); y = null; }); g.addEventListener('pointercancel', () => { y = null; }); }
+$('regle').innerHTML = '<rect x="318" y="217" width="574" height="40" fill="#e8e2c8"/>' + Array.from({ length: 51 }, (_, i) => `<path d="M${X0 + i * 11} 217v${i % 5 ? 8 : 15}" stroke="#222" stroke-width="1.5"/>` + (i % 5 ? '' : `<text x="${X0 + i * 11}" y="249" style="fill:#222">${i}</text>`)).join('');
+$('onglets').innerHTML = THEORIE.map((t, i) => `<button role="tab" id="ong${i}">${html(t.titre)}</button>`).join('');
+[...$('onglets').children].forEach((b, i) => { b.addEventListener('click', () => ouvrir(i));
+  b.addEventListener('keydown', x => { const p = x.key === 'ArrowRight' ? 1 : x.key === 'ArrowLeft' ? -1 : 0; if (p) { const j = (i + p + THEORIE.length) % THEORIE.length; ouvrir(j); $('ong' + j).focus(); } }); });
+// ---- démarrage : reprend l'état après un rechargement dans le même onglet ----
+const hot = window.claude?.hot;
+function demarrer(d) {
+  if (!d || !Array.isArray(d.points)) try { d = JSON.parse(sessionStorage.getItem('tp-laser')); } catch (x) {}
+  if (d && Array.isArray(d.points)) for (const k in S) if (typeof d[k] === typeof S[k]) S[k] = d[k];
+  if (!THEORIE[S.page]) S.page = 0;
+  ouvrir(S.page); dessiner(); mesurer(); setInterval(mesurer, 250);
+  const taille = new ResizeObserver(() => changer()); taille.observe($('courbe')); taille.observe($('spectre'));
+}
+hot?.snapshot?.(() => S);
+if (hot?.ready) hot.ready(demarrer); else demarrer(hot?.data);
+}
+</script>
+</body>
+</html>
