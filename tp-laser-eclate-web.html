@@ -36,9 +36,10 @@ button[aria-pressed=true]{background:#174f2b;border-color:var(--vert)}#bmod[aria
 #courbe{height:320px}#spectre{height:390px}
 table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:3px 10px;border-bottom:1px solid var(--lig);text-align:right;white-space:nowrap}th{color:var(--dim);font-weight:600}
 details{margin-top:10px}summary{cursor:pointer;min-height:32px}
-#theo{margin:12px 0 32px;scroll-margin-top:12px}[role=tablist]{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+#theo{margin:12px 0 0;scroll-margin-top:12px}[role=tablist]{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
 [role=tab][aria-selected=true]{background:var(--ink);color:#1a1817;border-color:var(--ink)}
 .fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;align-items:center}.fiche p{margin:0 0 12px;max-width:62ch}
+footer{padding:14px 0 18px;text-align:center;font-size:13px;color:#8f867d}
 sub,sup{line-height:0;font-size:.72em}
 @media(max-width:900px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g3 .reg{grid-column:1/-1;order:3}.g2,.fiche{grid-template-columns:minmax(0,1fr)}ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.lig{grid-template-columns:44px minmax(0,1fr) 44px 78px}.lig label{grid-column:1/-1;margin-bottom:-8px}.leg{font-size:14px}section{padding:10px}}
@@ -88,6 +89,7 @@ sub,sup{line-height:0;font-size:.72em}
 <section><h2>Spectre du laser</h2><canvas id="spectre"></canvas><p class="leg" id="lspec"></p></section>
 </div>
 <section id="theo"><div role="tablist" aria-label="Fiches de théorie" id="onglets"></div><div class="fiche"><div><h3 id="tt"></h3><div id="tx"></div></div><canvas id="tf" width="1440" height="420"></canvas></div></section>
+<footer>Palmino F. · IUT NFC Dpt Mesures Physiques</footer>
 </main>
 <script>
 {
